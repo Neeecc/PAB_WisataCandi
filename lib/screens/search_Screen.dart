@@ -1,7 +1,8 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:wisata_candi/data/candi_data.dart';
-import 'package:wisata_candi/models/candi.dart';
 import 'package:wisata_candi/screens/detail_screen.dart';
+
+import '../data/candi_data.dart';
+import '../models/candi.dart';
 
 class SearchScreen extends StatefulWidget {
   const SearchScreen({super.key});
@@ -99,21 +100,20 @@ class _SearchScreenState extends State<SearchScreen> {
                     itemCount: _filteredCandis.length,
                     itemBuilder: (context, index) {
                       final candi = _filteredCandis[index];
-                      return Card(
-                        margin: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 4,
-                        ),
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(12),
-                          onTap: () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) => DetailScreen(candi: candi),
-                              ),
-                            );
-                          },
+                      return InkWell(
+                        onTap: () async {
+                          await Navigator.push(
+                            context, 
+                            MaterialPageRoute(
+                              builder: (context) => DetailScreen(candi: candi),
+                            ),
+                          );
+                        },
+                        child: Card(
+                          margin: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 4,
+                          ),
                           child: Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [

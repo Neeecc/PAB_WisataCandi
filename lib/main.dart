@@ -52,7 +52,7 @@ class _MainScreenState extends State<MainScreen>{
     HomeScreen(),
     SearchScreen(),
     FavoriteScreen(),
-    profileScreen()
+    ProfileScreen()
   ];
   @override
   Widget build(BuildContext context){
