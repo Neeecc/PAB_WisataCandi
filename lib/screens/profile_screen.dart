@@ -1,5 +1,9 @@
+import 'dart:io';
+
 import 'package:encrypt/encrypt.dart' as encrypt;
 import 'package:material_ui/material_ui.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wisata_candi/widgets/edit_fullname_dialog.dart';
 
@@ -20,13 +24,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
   int favoriteCandiCount = 0;
   late Color iconColor;
 
-  // Mengambil data pengguna dari SharedPreferences
+  // Variabel untuk mengambil dan menyimpan gambar profil.
+  final ImagePicker picker = ImagePicker();
+  String? _profileImagePath;
+
+  // Mengambil data pengguna dari SharedPreferences.
   Future<void> loadUserData() async {
     final prefs = await SharedPreferences.getInstance();
 
     final signedIn = prefs.getBool('isSignedIn') ?? false;
-
     if (!signedIn) {
+      if (!mounted) return;
       setState(() {
         isSignedIn = false;
         fullName = '';
@@ -41,7 +49,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
       final encryptedName = prefs.getString('fullname') ?? '';
       final encryptedUsername = prefs.getString('username') ?? '';
-
       if (keyString.isEmpty ||
           ivString.isEmpty ||
           encryptedName.isEmpty ||
@@ -55,11 +62,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
       final encrypter = encrypt.Encrypter(encrypt.AES(key));
 
       final decryptedName = encrypter.decrypt64(encryptedName, iv: iv);
-
       final decryptedUsername = encrypter.decrypt64(encryptedUsername, iv: iv);
 
       if (!mounted) return;
-
       setState(() {
         isSignedIn = true;
         fullName = decryptedName;
@@ -67,6 +72,114 @@ class _ProfileScreenState extends State<ProfileScreen> {
       });
     } catch (e) {
       debugPrint('Gagal mengambil data pengguna: $e');
+    }
+  }
+
+  // Memuat kembali path foto profil yang sebelumnya disimpan.
+  Future<void> _loadProfileImage() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final savedPath = prefs.getString('profile_image_path');
+
+      if (savedPath == null || savedPath.isEmpty) return;
+
+      // Periksa apakah file masih tersedia sebelum ditampilkan.
+      final savedFile = File(savedPath);
+      if (!await savedFile.exists()) {
+        await prefs.remove('profile_image_path');
+        return;
+      }
+
+      if (!mounted) return;
+      setState(() {
+        _profileImagePath = savedPath;
+      });
+    } catch (e) {
+      debugPrint('Gagal memuat foto profil: $e');
+    }
+  }
+
+  // Menampilkan pilihan sumber gambar: galeri atau kamera.
+  Future<void> _showPicker() async {
+    final ImageSource? source = await showModalBottomSheet<ImageSource>(
+      context: context,
+      builder: (sheetContext) {
+        return SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const ListTile(
+                title: Text('Image Source'),
+              ),
+              ListTile(
+                leading: const Icon(Icons.photo_library),
+                title: const Text('Gallery'),
+                onTap: () {
+                  Navigator.of(sheetContext).pop(ImageSource.gallery);
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.photo_camera),
+                title: const Text('Camera'),
+                onTap: () {
+                  Navigator.of(sheetContext).pop(ImageSource.camera);
+                },
+              ),
+            ],
+          ),
+        );
+      },
+    );
+
+    if (!mounted || source == null) return;
+    await _getImage(source);
+  }
+
+  // Mengambil gambar sesuai sumber yang dipilih dan menyimpan path-nya.
+  Future<void> _getImage(ImageSource source) async {
+    try {
+      final XFile? selectedImage = await picker.pickImage(
+        source: source,
+        imageQuality: 85,
+        maxWidth: 1200,
+        maxHeight: 1200,
+      );
+
+      // Pengguna membatalkan pemilihan gambar.
+      if (selectedImage == null) return;
+
+      // Salin gambar ke direktori dokumen aplikasi agar tidak hilang
+      // ketika file sementara dari image_picker dibersihkan oleh sistem.
+      final appDirectory = await getApplicationDocumentsDirectory();
+      final extension = selectedImage.name.contains('.')
+          ? selectedImage.name.split('.').last
+          : 'jpg';
+      final permanentImage = await File(selectedImage.path).copy(
+        '${appDirectory.path}/profile_image_${DateTime.now().microsecondsSinceEpoch}.$extension',
+      );
+
+      // Simpan lokasi gambar sesuai instruksi tugas.
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('profile_image_path', permanentImage.path);
+
+      if (!mounted) return;
+      setState(() {
+        _profileImagePath = permanentImage.path;
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Foto profil berhasil diperbarui.'),
+        ),
+      );
+    } catch (e) {
+      debugPrint('Gagal mengambil atau menyimpan foto profil: $e');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Gagal mengambil gambar. Silakan coba lagi.'),
+        ),
+      );
     }
   }
 
@@ -78,7 +191,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
     // Menghitung jumlah favorit yang bernilai true
     int count = 0;
-
     for (final key in keys) {
       if (key.startsWith('favorite_') && prefs.getBool(key) == true) {
         count++;
@@ -98,12 +210,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
     super.initState();
     loadUserData();
     loadFavoriteCount();
+    _loadProfileImage();
   }
 
   // TODO: 5. Implementasi fungsi signIn
   void signIn() async {
     await Navigator.pushNamed(context, '/signin');
-
     // Memuat ulang data setelah kembali dari halaman Sign In
     if (!mounted) return;
     await loadUserData();
@@ -117,7 +229,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     await prefs.setString('fullname', '');
     await prefs.setString('username', '');
     await prefs.setString('password', '');
-
+    if (!mounted) return;
     setState(() {
       isSignedIn = false;
       fullName = '';
@@ -139,7 +251,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (!mounted || newName == null || newName.isEmpty) {
       return;
     }
-
     try {
       final prefs = await SharedPreferences.getInstance();
 
@@ -154,7 +265,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
       final iv = encrypt.IV.fromBase64(ivString);
 
       final encrypter = encrypt.Encrypter(encrypt.AES(key));
-
       // Enkripsi nama baru
       final encryptedName = encrypter.encrypt(newName, iv: iv);
 
@@ -204,16 +314,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             ),
                             shape: BoxShape.circle,
                           ),
-                          child: const CircleAvatar(
+                          child: CircleAvatar(
                             radius: 50,
-                            backgroundImage: AssetImage(
-                              'images/placeholder_image.png',
-                            ),
+                            backgroundImage: _profileImagePath != null
+                                ? FileImage(File(_profileImagePath!))
+                                : const AssetImage(
+                                    'images/placeholder_image.png',
+                                  ),
                           ),
                         ),
                         if (isSignedIn)
                           IconButton(
-                            onPressed: () {},
+                            // Tombol kamera membuka pilihan Gallery atau Camera.
+                            onPressed: _showPicker,
                             icon: Icon(
                               Icons.camera_alt,
                               color: Colors.deepPurple[50],
