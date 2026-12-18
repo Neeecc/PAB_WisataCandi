@@ -1,184 +1,122 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wisata_candi/models/candi.dart';
-import 'package:cached_network_image/cached_network_image.dart';
 
-class DetailScreen extends StatelessWidget{
+class DetailScreen extends StatefulWidget {
   final Candi candi;
+  final bool isFavorite;
+  final Future<void> Function()? onFavoritePressed;
 
-  const DetailScreen ({super.key, required this.candi});
+  const DetailScreen({
+    super.key,
+    required this.candi,
+    this.isFavorite = false,
+    this.onFavoritePressed,
+  });
+
+  @override
+  State<DetailScreen> createState() => _DetailScreenState();
+}
+
+class _DetailScreenState extends State<DetailScreen> {
+  late bool isFavorite = widget.isFavorite;
+
+  @override
+  void initState() {
+    super.initState();
+    loadFavorite();
+  }
+
+  Future<void> loadFavorite() async {
+    final preferences = await SharedPreferences.getInstance();
+    if (!mounted) return;
+    setState(() {
+      isFavorite =
+          preferences.getBool('favorite_${widget.candi.name}') ?? false;
+    });
+  }
+
+  Future<void> toggleFavorite() async {
+    final preferences = await SharedPreferences.getInstance();
+    if (!mounted) return;
+    if (preferences.getBool('isSignedIn') != true) {
+      await Navigator.pushNamed(context, '/signin');
+      return;
+    }
+
+    await widget.onFavoritePressed?.call();
+    final updatedPreferences = await SharedPreferences.getInstance();
+    if (!mounted) return;
+    setState(() {
+      isFavorite =
+          updatedPreferences.getBool('favorite_${widget.candi.name}') ?? false;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: SingleChildScrollView(
-       child: Column(
-          children: [
-            // Detail header
-            Stack(
+      appBar: AppBar(
+        title: Text(widget.candi.name),
+        actions: [
+          IconButton(
+            onPressed: toggleFavorite,
+            tooltip: isFavorite
+                ? 'Hapus ${widget.candi.name} dari favorit'
+                : 'Tambah ${widget.candi.name} ke favorit',
+            icon: AnimatedScale(
+              scale: isFavorite ? 1.12 : 1,
+              duration: const Duration(milliseconds: 180),
+              curve: Curves.easeOut,
+              child: Icon(isFavorite ? Icons.favorite : Icons.favorite_border),
+            ),
+          ),
+        ],
+      ),
+      body: ListView(
+        children: [
+          Hero(
+            tag: widget.candi.name,
+            child: Image.network(
+              widget.candi.imageAsset,
+              height: 280,
+              fit: BoxFit.cover,
+              errorBuilder: (context, error, stackTrace) => const SizedBox(
+                height: 280,
+                child: Icon(Icons.temple_hindu, size: 100),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                //image utama
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 8.0),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(20),
-                    child: Image.asset(
-                      candi.imageAsset,
-                      width: double.infinity,
-                      height: 300,
-                      fit: BoxFit.cover,
-                    ),
+                Text(
+                  widget.candi.name,
+                  style: const TextStyle(
+                    fontSize: 26,
+                    fontWeight: FontWeight.bold,
                   ),
                 ),
-                //tombol back kustom
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical:  32,
-                  ),
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: Colors.deepPurple[100]?.withOpacity(0.8),
-                      shape: BoxShape.circle,
-                    ),
-                    child: IconButton(
-                      onPressed: () {
-                        Navigator.pop(context);
-                      },
-                      icon: const Icon(
-                        Icons.arrow_back,
-                      ),
-                    ),
-                  ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    const Icon(Icons.location_on, color: Colors.deepPurple),
+                    const SizedBox(width: 8),
+                    Text(widget.candi.location),
+                  ],
+                ),
+                const SizedBox(height: 20),
+                Text(
+                  widget.candi.description,
+                  style: const TextStyle(fontSize: 16),
                 ),
               ],
             ),
-            //detailInfo
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  //info atas (Nama candi dan tombol favorit)
-                  Row(
-                    children: [
-                      Text(
-                        candi.name,
-                        style: TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      IconButton(
-                        onPressed: (){},
-                        icon: Icon(
-                          Icons.favorite_border
-                        ),
-                      ),
-                    ],
-                  ),
-                  //info tengah (lokasi dibangun, tipe)
-                  SizedBox(height: 16,),
-                  Row(
-                    children: [
-                      Icon(Icons.place, color: Colors.red,),
-                      SizedBox(width: 8,),
-                      SizedBox(width: 70,
-                        child: Text("Lokasi", style: TextStyle(
-                            fontWeight: FontWeight.bold
-                        ),),
-                      ),
-                      Text(': ${candi.location}',),
-                    ],
-                  ),
-                  Row(
-                    children: [
-                    Icon(Icons.calendar_month, color: Colors.red,),
-                      SizedBox(width: 8,),
-                      SizedBox(width: 70,
-                        child: Text("Dibangun", style: TextStyle(
-                            fontWeight: FontWeight.bold
-                        ),),
-                      ),
-                      Text(': ${candi.built}',),
-                    ],
-                  ),
-                  Row(
-                    children: [
-                      Icon(Icons.house, color: Colors.red,),
-                      SizedBox(width: 8,),
-                      SizedBox(width: 70,
-                        child: Text("Tipe", style: TextStyle(
-                            fontWeight: FontWeight.bold
-                        ),),
-                      ),
-                      Text(': ${candi.type}',),
-                    ],
-                  ),
-                  SizedBox(height: 16,),
-                  Divider(color: Colors.deepPurple.shade100,),
-                  SizedBox(height: 16,),
-                  //info bawah (Deskripsi)
-                ],
-              ),
-            ),
-            //DetailGallery
-            Padding(
-              padding: const EdgeInsets.all(15),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Divider(color: Colors.deepPurple.shade100,),
-                  Text('Galeri', style: TextStyle(
-                    fontSize: 16, fontWeight: FontWeight.bold,
-                  ),),
-                  SizedBox(height: 10,),
-                  SizedBox(
-                    height: 100,
-                    child: ListView.builder(
-                      scrollDirection: Axis.horizontal,
-                        itemCount: candi.imageUrls.length,
-                        itemBuilder: (context, index){
-                          return Padding(
-                            padding: EdgeInsets.only(right: 8),
-                            child: GestureDetector(
-                              onTap: (){},
-                              child: Container(
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(12),
-                                  border: Border.all(
-                                    color: Colors.deepPurple.shade100,
-                                    width: 2,
-                                  )
-                                ),
-                                child: ClipRRect(
-                                  borderRadius: BorderRadius.circular(10),
-                                  child: CachedNetworkImage(
-                                    imageUrl: candi.imageUrls[index],
-                                    width: 120,
-                                    height: 120,
-                                    fit: BoxFit.cover,
-                                    placeholder: (context, url) => Container(
-                                      width: 120,
-                                      height: 120,
-                                      color: Colors.deepPurple[50],
-                                    )
-                                  ),
-                                ),
-                              ),
-                            ),
-                          );
-                        }
-                    ),
-                  ),
-                  SizedBox(height: 4,),
-                  Text('Tap untuk membesar', style: TextStyle(
-                    fontSize: 12, color: Colors.black54,
-                  ),)
-                ],
-              ),
-            )
-          ],
-        ),
-      )
+          ),
+        ],
+      ),
     );
-    
   }
 }

@@ -1,0 +1,149 @@
+RINGKASAN PROYEK WISATA CANDI
+Catatan teknis untuk diberikan kepada chatbot coding
+
+1. IDENTITAS DAN TUJUAN
+
+Nama proyek: Wisata Candi
+Nama paket Flutter: wisata_candi
+Jenis aplikasi: aplikasi katalog wisata candi berbasis Flutter dan Dart.
+
+Aplikasi saat ini menyediakan daftar candi, pencarian berdasarkan nama, detail
+informasi candi, daftar favorit, profil, serta layar masuk dan pendaftaran.
+Proyek berada pada tahap aplikasi dasar/prototipe. Data dan status akun belum
+terhubung ke backend.
+
+2. TEKNOLOGI DAN KONFIGURASI
+
+- Flutter dengan bahasa Dart.
+- Antarmuka menggunakan Material Design dan Material 3.
+- Dependensi runtime yang tercantum di pubspec.yaml: Flutter SDK dan
+  cupertino_icons.
+- Versi SDK Dart yang diminta pubspec.yaml: ^3.13.1.
+- Folder platform yang tersedia mencakup Android, iOS, web, Windows, macOS,
+  dan Linux. Keberadaan folder scaffold bukan bukti bahwa semua platform sudah
+  diuji atau siap dirilis.
+- Gambar candi dimuat dari URL Unsplash dengan Image.network. Tidak ada daftar
+  asset gambar lokal yang dikonfigurasi di pubspec.yaml.
+
+3. STRUKTUR KODE UTAMA
+
+- lib/main.dart
+  Titik masuk aplikasi. Membuat MaterialApp bernama Wisata Candi, menetapkan
+  tema warna ungu, lalu membuka MainScreen.
+
+- lib/models/candi.dart
+  Model Candi berisi name, location, description, dan imageAsset. File ini juga
+  berisi candiList yang saat ini memiliki empat data statis: Borobudur,
+  Prambanan, Mendut, dan Gedong Songo.
+
+- lib/screens/main_screen.dart
+  Mengatur navigasi tab Home, Search, Favorite, dan Profile. Menyimpan indeks
+  tab aktif serta Set<String> favoriteNames. Fungsi changeFavorite menambah
+  atau menghapus nama candi dari set tersebut.
+
+- lib/screens/home_screen.dart
+  Menampilkan semua data candi dalam grid dua kolom.
+
+- lib/screens/search_screen.dart
+  Memfilter candi berdasarkan kecocokan teks nama secara case-insensitive.
+  Pencarian tidak memeriksa lokasi atau deskripsi.
+
+- lib/screens/favorite_screen.dart
+  Menampilkan candi yang namanya tercatat di favoriteNames. Jika kosong,
+  menampilkan pesan bahwa belum ada candi favorit.
+
+- lib/screens/detail_screen.dart
+  Menampilkan gambar, nama, lokasi, deskripsi, dan tombol favorit untuk satu
+  candi.
+
+- lib/screens/profile_screen.dart
+  Menampilkan informasi profil dan kontrol Sign In/Sign Out.
+
+- lib/screens/sign_in_screen.dart dan lib/screens/sign_up_screen.dart
+  Menyediakan formulir masuk dan pendaftaran dengan validasi lokal.
+
+- lib/widgets/item_card.dart
+  Kartu candi yang digunakan ulang di Home, Search, dan Favorite. Ketukan pada
+  kartu membuka DetailScreen; gambar menggunakan Hero animation.
+
+- lib/widgets/profile_info_item.dart
+  Widget baris informasi yang dapat digunakan ulang pada halaman profil.
+
+- test/widget_test.dart
+  Satu widget test yang memeriksa judul aplikasi, salah satu candi, dan label
+  navigasi.
+
+4. ALUR DAN MEKANISME SAAT INI
+
+1. Aplikasi dimulai melalui main() dan menampilkan MainScreen.
+2. MainScreen memilih salah satu dari empat halaman menggunakan
+   BottomNavigationBar.
+3. Home, Search, dan Favorite membaca data dari candiList yang ditulis langsung
+   di kode.
+4. ItemCard membuka DetailScreen dengan objek Candi yang dipilih.
+5. Tombol hati meneruskan aksi ke MainScreen. Status favorit disimpan dalam
+   Set<String> berdasarkan nama candi.
+6. Search memperbarui hasil saat teks pada TextField berubah.
+7. Tombol Sign In pada Profile membuka SignInScreen. Form hanya memeriksa
+   bahwa nama pengguna dan kata sandi tidak kosong; jika terisi, layar
+   mengembalikan nilai berhasil ke Profile.
+8. Form Sign Up memeriksa nama dan nama pengguna tidak kosong, serta kata sandi
+   minimal delapan karakter yang mencakup huruf besar, huruf kecil, angka, dan
+   simbol. Jika valid, layar hanya ditutup; data akun tidak disimpan.
+
+5. BATASAN DAN PERILAKU YANG PERLU DIKETAHUI
+
+- Belum ada API, server, database, Firebase, atau penyimpanan lokal permanen.
+- Data candi ditulis sebagai konstanta di lib/models/candi.dart. Perubahan
+  katalog saat ini memerlukan perubahan kode.
+- Favorit hanya berada di memori selama state aplikasi berjalan; tidak
+  disimpan ke perangkat atau akun.
+- Sign In dan Sign Up adalah simulasi antarmuka, bukan autentikasi sungguhan.
+  Kredensial tidak diverifikasi atau dikirim ke layanan apa pun.
+- Profil memulai dengan isSignedIn = true, tetapi nama pengguna dan nama lengkap
+  kosong. favoriteCandiCount juga dimulai dari 0 dan tidak dihubungkan dengan
+  daftar favorit. Tombol edit profil dan kamera belum memiliki implementasi.
+- Jika URL gambar gagal dimuat, kartu dan halaman detail menampilkan ikon
+  pengganti.
+- MainScreen hanya membangun halaman tab yang sedang dipilih. State lokal pada
+  halaman tertentu dapat dibuat ulang ketika berpindah tab; status favorit
+  tetap berada pada state MainScreen selama state tersebut hidup.
+- README masih merupakan teks template Flutter, bukan dokumentasi fitur proyek.
+
+6. VALIDASI YANG DIJALANKAN
+
+- flutter test: berhasil; satu widget test lulus.
+- flutter analyze: berakhir dengan kode keluar 1 dan melaporkan 11 temuan
+  tingkat info. Semua temuan yang tercetak menunjuk pada penggunaan
+  package:flutter/material.dart yang ditandai deprecated oleh Flutter SDK
+  yang terpasang, bukan error kompilasi yang ditampilkan pada hasil tersebut.
+- Saat flutter analyze dijalankan, Flutter memperbarui pubspec.lock ketika
+  menyelesaikan dependensi. Pembaruan otomatis pada lockfile tersebut bukan
+  bagian dari perubahan fitur yang diringkas di sini.
+
+7. PETUNJUK UNTUK CHATBOT SAAT MENERIMA FILE UPDATE
+
+Gunakan informasi pada dokumen ini sebagai konteks awal, lalu baca file proyek
+terbaru yang dikirim pengguna sebelum menyarankan atau mengubah kode. Source
+code terbaru adalah acuan utama jika berbeda dari ringkasan ini.
+
+Instruksi kerja yang disarankan:
+
+"Anda bertindak sebagai senior Flutter/Dart engineer untuk proyek Wisata Candi.
+Sebelum mengubah kode, periksa file terbaru dan hubungan antar-widget yang
+terkait. Jelaskan pemahaman Anda tentang permintaan dan dampak terhadap fitur
+yang sudah ada. Buat perubahan terkecil yang memenuhi kebutuhan, ikuti pola
+proyek yang ada, dan jangan menganggap autentikasi, backend, database,
+penyimpanan permanen, atau data API sudah tersedia kecuali source code terbaru
+membuktikannya. Pertahankan navigasi Home, Search, Favorite, Profile, detail
+candi, dan perilaku favorit yang sudah ada kecuali diminta secara eksplisit.
+Jika keputusan produk penting belum jelas, tanyakan terlebih dahulu. Setelah
+mengubah kode, jalankan flutter analyze dan tes relevan; laporkan file yang
+diubah, perilaku yang berubah, hasil validasi, serta batasan yang masih ada.
+Jangan menyatakan tes atau fitur berhasil jika belum dijalankan atau belum
+terbukti dari source code."
+
+Untuk permintaan perubahan yang melibatkan login sungguhan, sinkronisasi akun,
+penyimpanan favorit permanen, API, atau sumber data baru, chatbot perlu
+memastikan pilihan layanan, struktur data, dan perilaku yang diinginkan
+sebelum mengimplementasikannya.

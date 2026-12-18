@@ -18,7 +18,7 @@ class ProfileInfoItem extends StatelessWidget {
     required this.iconColor,
   });
 
-   @override
+  @override
   Widget build(BuildContext context) {
     return Row(
       children: [
@@ -26,19 +26,21 @@ class ProfileInfoItem extends StatelessWidget {
           width: MediaQuery.of(context).size.width / 3,
           child: Row(
             children: [
-              Icon(icon, color: iconColor,), //gunakan variabel warna ikon
-              SizedBox(width: 8,),
+              Icon(icon, color: iconColor),
+              const SizedBox(width: 8),
               Text(
                 label,
-                style: TextStyle(fontSize: 18,fontWeight: FontWeight.bold),
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
             ],
           ),
         ),
-        Expanded(
-          child: Text(': $value', style: TextStyle(fontSize: 18)),
-        ),
-        if (showEditIcon) InkWell(onTap: onEditPressed, child: Icon(Icons.edit))
+        Expanded(child: Text(': $value', style: const TextStyle(fontSize: 18))),
+        if (showEditIcon)
+          InkWell(onTap: onEditPressed, child: const Icon(Icons.edit)),
       ],
     );
   }
